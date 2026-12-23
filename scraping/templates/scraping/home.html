@@ -1,0 +1,116 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Web Scraper</title>
+    <link rel="stylesheet" href="{% static 'scraping/style.css' %}">
+</head>
+
+<body>
+
+    <h1>Web Scraper & Data Collector</h1>
+
+    <p>Enter a website URL to collect data.</p>
+
+    <form method="POST">
+        {% csrf_token %}
+
+        <input type="url" name="website_url" placeholder="Enter website URL" required>
+
+        <button type="submit">Start Scraping</button>
+    </form>
+    {% if error %}
+    <p style="color: red;">{{ error }}</p>
+    {% endif %}
+
+    {% if job %}
+
+    <h2>Scraping Result</h2>
+
+    <p>Website: {{ job.website_url }}</p>
+
+    <p>Status: {{ job.status }}</p>
+
+    <p>Total Records: {{ job.scraped_items.count }}</p>
+
+    <h3>Collected Data</h3>
+
+    {% for item in job.scraped_items.all %}
+
+    <div>
+        <h4>{{ item.title }}</h4>
+        <p>Price: {{ item.price }}</p>
+        <a href="{{ item.link }}" target="_blank">
+            View Website
+        </a>
+    </div>
+
+    <hr>
+
+    {% empty %}
+
+    <p>No data collected.</p>
+
+    {% endfor %}
+
+    {% endif %}
+
+    <hr>
+
+
+    <h2>Scraping History</h2>
+
+    <table border="1" cellpadding="10">
+
+        <tr>
+            <th>ID</th>
+            <th>Website URL</th>
+            <th>Status</th>
+            <th>Date</th>
+            <th>Total Records</th>
+            <th>Action</th>
+        </tr>
+
+        {% for item in jobs %}
+
+        <tr>
+            <td>{{ item.id }}</td>
+            <td>{{ item.website_url }}</td>
+            <td>{{ item.status }}</td>
+            <td>{{ item.created_at }}</td>
+            <td>{{ item.scraped_items.count }}</td>
+
+            <td>
+                {% if item.status == "Completed" %}
+
+                <a href="{% url 'export_csv' item.id %}">
+                    Export CSV
+                </a>
+
+                |
+
+                <a href="{% url 'export_json' item.id %}">
+                    Export JSON
+                </a>
+
+                {% else %}
+                Not available
+                {% endif %}
+            </td>
+        </tr>
+
+        {% empty %}
+
+        <tr>
+            <td colspan="6">No scraping history available.</td>
+        </tr>
+
+        {% endfor %}
+
+    </table>
+
+
+</body>
+
+</html>
