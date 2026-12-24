@@ -1,64 +1,93 @@
 
-import requests
+import requests , time
 from bs4 import BeautifulSoup
 from urllib.parse import urljoin
 from .models import ScrapingJob, ScrapedData
+from soupsieve import SelectorSyntaxError
 
-def scrape_website(url):
+def scrape_website(url, item_selector, title_selector, price_selector, link_selector):
 
-    response = requests.get(
-        url,
-        timeout=15,
-        headers={"User-Agent": "Mozilla/5.0"}
-    )
+    current_url = url
+    scraped_data = []
+    visited_pages = set()
 
-    response.raise_for_status()
-    response.encoding = "utf-8"
+    while current_url and current_url not in visited_pages and len(visited_pages) < 50:
 
-    soup = BeautifulSoup(response.text, "html.parser")
+        visited_pages.add(current_url)
 
-    books = soup.find_all("article", class_="product_pod")
+        response = requests.get(current_url, timeout=15)
+        response.raise_for_status()
+        response.encoding = "utf-8"
 
-    scraped_items = []
+        soup = BeautifulSoup(response.text, "html.parser")
 
-    for book in books:
+        try:
+            items = soup.select(item_selector)
 
-        title = book.find("h3").find("a")["title"]
+            for item in items:
+              item.select(title_selector)
+              item.select(link_selector)
 
-        price = book.find(
-            "p",
-            class_="price_color"
-        ).text
+              if price_selector:
+                item.select(price_selector)
 
-        link = book.find("h3").find("a")["href"]
+        except SelectorSyntaxError:
+            raise ValueError("Invalid CSS selector. Please check all selector fields.")
 
-        full_link = urljoin(url, link)
+        for item in items:
 
-        scraped_items.append({
-            "title": title,
-            "price": price,
-            "link": full_link
-        })
+            title_element = item.select_one(title_selector)
+            price_element = item.select_one(price_selector) if price_selector else None
+            link_element = item.select_one(link_selector)
 
-    return scraped_items
+            if not title_element or not link_element:
+                continue
 
+            title = title_element.get("title") or title_element.get_text(strip=True)
+            price = price_element.get_text(strip=True) if price_element else ""
+            link = link_element.get("href")
 
-def run_scraping_job(url):
+            if not link:
+                continue
 
-    # Create a new scraping job
+            full_link = urljoin(current_url, link)
+
+            scraped_data.append({
+                "title": title,
+                "price": price,
+                "link": full_link
+            })
+
+        next_page = soup.select_one("li.next a")
+
+        if next_page:
+            current_url = urljoin(current_url, next_page.get("href"))
+            time.sleep(1)
+        else:
+            current_url = None
+
+    return scraped_data
+
+def run_scraping_job(url, item_selector, title_selector, price_selector, link_selector):
+
     job = ScrapingJob.objects.create(
         website_url=url,
         status="Running"
     )
 
     try:
-        # Scrape website
-        items = scrape_website(url)
+        scraped_items = scrape_website(
+            url,
+            item_selector,
+            title_selector,
+            price_selector,
+            link_selector
+        )
 
-        if not items:
+        if not scraped_items:
             raise ValueError("No supported data found on this website.")
-        # Save each scraped item
-        for item in items:
+
+        for item in scraped_items:
             ScrapedData.objects.create(
                 job=job,
                 title=item["title"],
@@ -66,13 +95,12 @@ def run_scraping_job(url):
                 link=item["link"]
             )
 
-        # Update job status
         job.status = "Completed"
         job.save()
-
-        return job
 
     except Exception:
         job.status = "Failed"
         job.save()
         raise
+
+    return job

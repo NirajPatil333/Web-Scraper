@@ -1,19 +1,22 @@
 
+/* General Reset */
 * {
     box-sizing: border-box;
 }
 
 body {
     margin: 0;
-    padding: 30px;
+    padding: 35px;
     font-family: Arial, sans-serif;
-    background: #f4f6f9;
+    background: #f1f5f9;
     color: #263238;
 }
 
+/* Headings */
 h1 {
     color: #172554;
     margin-bottom: 8px;
+    font-size: 30px;
 }
 
 h2 {
@@ -21,50 +24,152 @@ h2 {
     margin-top: 35px;
 }
 
-p {
-    color: #64748b;
+h3 {
+    color: #1e3a5f;
+    margin-top: 25px;
 }
 
+p {
+    color: #64748b;
+    line-height: 1.6;
+}
+
+
+/* Scraping Form */
 form {
     background: white;
-    padding: 22px;
-    border-radius: 10px;
+    padding: 28px;
+    border-radius: 12px;
     margin: 25px 0;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
+
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+/* Input Fields */
+input[type="url"],
+input[type="text"] {
+    width: 100%;
+    min-width: 0;
+    padding: 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    font-size: 14px;
+    outline: none;
+    background: #fff;
 }
 
 input[type="url"] {
-    width: 65%;
-    padding: 12px;
-    border: 1px solid #cbd5e1;
-    border-radius: 6px;
-    font-size: 15px;
+    grid-column: 1 / -1;
 }
 
-button {
-    padding: 12px 20px;
+input:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+/* Submit Button */
+form button {
+    grid-column: 1 / -1;
+    justify-self: center;
+    min-width: 200px;
+    padding: 15px 25px;
     background: #2563eb;
     color: white;
     border: none;
-    border-radius: 6px;
+    border-radius: 7px;
     cursor: pointer;
+    font-size: 16px;
+    font-weight: bold;
 }
 
-button:hover {
+form button:hover {
     background: #1d4ed8;
 }
 
+
+/* Scraped Book Cards */
+.scraped-item {
+    background: white;
+    padding: 20px 24px;
+    margin: 16px 0;
+    border-radius: 10px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.04);
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.scraped-item:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 14px rgba(0, 0, 0, 0.08);
+}
+
+.scraped-item h4 {
+    color: #172554;
+    font-size: 16px;
+    margin: 0 0 10px;
+}
+
+.scraped-item p {
+    margin: 8px 0;
+}
+/* Links */
+a {
+    color: #2563eb;
+    text-decoration: none;
+    font-weight: 500;
+}
+
+a:hover {
+    text-decoration: underline;
+}
+
+/* Pagination */
+.pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 15px;
+    margin: 30px 0;
+    flex-wrap: wrap;
+}
+
+.pagination a {
+    background: #2563eb;
+    color: white;
+    padding: 10px 16px;
+    border-radius: 6px;
+}
+
+.pagination a:hover {
+    background: #1d4ed8;
+    text-decoration: none;
+}
+
+.pagination span {
+    color: #334155;
+    font-weight: bold;
+}
+
+/* Scraping History Table */
 table {
     width: 100%;
     border-collapse: collapse;
     background: white;
     margin-top: 20px;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
 }
 
-th, td {
-    padding: 13px;
-    border: 1px solid #e2e8f0;
+th,
+td {
+    padding: 14px;
+    border-bottom: 1px solid #e2e8f0;
     text-align: left;
+    font-size: 14px;
 }
 
 th {
@@ -76,11 +181,23 @@ tr:hover {
     background: #f1f5f9;
 }
 
-a {
-    color: #2563eb;
-    text-decoration: none;
-}
+/* Responsive Design */
+@media (max-width: 768px) {
+    body {
+        padding: 18px;
+    }
 
-a:hover {
-    text-decoration: underline;
+    form {
+        grid-template-columns: 1fr;
+    }
+
+    input[type="url"] {
+        grid-column: auto;
+    }
+
+    table {
+        display: block;
+        overflow-x: auto;
+        white-space: nowrap;
+    }
 }

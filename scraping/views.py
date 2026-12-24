@@ -8,32 +8,67 @@ import csv , json
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from .models import ScrapingJob, ScrapedData
+from urllib.parse import urlparse
+from django.core.paginator import Paginator
+
 
 def home(request):
-
     job = None
     error = None
 
     if request.method == "POST":
 
         website_url = request.POST.get("website_url", "").strip()
+        parsed_url = urlparse(website_url)
 
-        try:
-            job = run_scraping_job(website_url)
+        if parsed_url.scheme not in ["http", "https"] or not parsed_url.netloc:
+            error = "Please enter a valid website URL starting with http:// or https://"
 
-        except requests.RequestException:
-            error = "Unable to connect to the website. Please check the URL."
+        item_selector = request.POST.get("item_selector", "").strip()
+        title_selector = request.POST.get("title_selector", "").strip()
+        price_selector = request.POST.get("price_selector", "").strip()
+        link_selector = request.POST.get("link_selector", "").strip()
 
-        except ValueError as e:
-            error = str(e)
+        if not error:
+            try:
+                job = run_scraping_job(
+                    website_url,
+                    item_selector,
+                    title_selector,
+                    price_selector,
+                    link_selector
+                )
+
+            except requests.RequestException:
+                error = "Unable to connect to the website. Please check the URL."
+
+            except ValueError as e:
+                error = str(e)
+
+            except Exception:
+                error = "Something went wrong while scraping. Please try again."
+
+    elif request.GET.get("job_id"):
+        job = get_object_or_404(ScrapingJob, id=request.GET.get("job_id"))
+
+    page_obj = None
+
+    if job:
+        paginator = Paginator(job.scraped_items.all().order_by("id"), 20)
+        page_obj = paginator.get_page(request.GET.get("page", 1))
 
     jobs = ScrapingJob.objects.order_by("-created_at")
 
-    return render(request, "scraping/home.html", {
-        "job": job,
-        "error": error,
-        "jobs": jobs
-    })
+    return render(
+        request,
+        "scraping/home.html",
+        {
+            "job": job,
+            "error": error,
+            "jobs": jobs,
+            "page_obj": page_obj
+        }
+    )
 
 
 def export_csv(request, job_id):

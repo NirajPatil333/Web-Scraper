@@ -1,10 +1,11 @@
+
 {% load static %}
 <!DOCTYPE html>
 <html>
 
 <head>
-    <title>Web Scraper</title>
-    <link rel="stylesheet" href="{% static 'scraping/style.css' %}">
+    <title>Web Scraper & Data Collector</title>
+    <link rel="stylesheet" href="{% static 'scraping/style.css' %}?v=2">
 </head>
 
 <body>
@@ -16,37 +17,55 @@
     <form method="POST">
         {% csrf_token %}
 
-        <input type="url" name="website_url" placeholder="Enter website URL" required>
+        <input type="url" name="website_url"
+            placeholder="Enter website URL" required>
+
+        <input type="text" name="item_selector"
+            placeholder="Item selector (e.g. article.product_pod)"
+            value="article.product_pod" required>
+
+        <input type="text" name="title_selector"
+            placeholder="Title selector (e.g. h3 a)"
+            value="h3 a" required>
+
+        <input type="text" name="price_selector"
+            placeholder="Price selector (e.g. p.price_color)"
+            value="p.price_color">
+
+        <input type="text" name="link_selector"
+            placeholder="Link selector (e.g. h3 a)"
+            value="h3 a" required>
 
         <button type="submit">Start Scraping</button>
     </form>
+
     {% if error %}
-    <p style="color: red;">{{ error }}</p>
+        <p style="color: red;">{{ error }}</p>
     {% endif %}
+
 
     {% if job %}
 
     <h2>Scraping Result</h2>
 
     <p>Website: {{ job.website_url }}</p>
-
     <p>Status: {{ job.status }}</p>
-
     <p>Total Records: {{ job.scraped_items.count }}</p>
 
     <h3>Collected Data</h3>
 
-    {% for item in job.scraped_items.all %}
+    {% for item in page_obj %}
 
-    <div>
+    <div class="scraped-item">
         <h4>{{ item.title }}</h4>
         <p>Price: {{ item.price }}</p>
-        <a href="{{ item.link }}" target="_blank">
+
+        <a href="{{ item.link }}" target="_blank" rel="noopener noreferrer">
             View Website
         </a>
     </div>
 
-    <hr>
+    
 
     {% empty %}
 
@@ -54,10 +73,33 @@
 
     {% endfor %}
 
+
+    {% if page_obj.paginator.num_pages > 1 %}
+
+    <div class="pagination">
+
+        {% if page_obj.has_previous %}
+            <a href="?job_id={{ job.id }}&page=1">First</a>
+            <a href="?job_id={{ job.id }}&page={{ page_obj.previous_page_number }}">Previous</a>
+        {% endif %}
+
+        <span>
+            Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+        </span>
+
+        {% if page_obj.has_next %}
+            <a href="?job_id={{ job.id }}&page={{ page_obj.next_page_number }}">Next</a>
+            <a href="?job_id={{ job.id }}&page={{ page_obj.paginator.num_pages }}">Last</a>
+        {% endif %}
+
+    </div>
+
     {% endif %}
 
-    <hr>
+    {% endif %}
 
+
+    <hr>
 
     <h2>Scraping History</h2>
 
@@ -84,18 +126,18 @@
             <td>
                 {% if item.status == "Completed" %}
 
-                <a href="{% url 'export_csv' item.id %}">
-                    Export CSV
-                </a>
+                    <a href="{% url 'export_csv' item.id %}">
+                        Export CSV
+                    </a>
 
-                |
+                    |
 
-                <a href="{% url 'export_json' item.id %}">
-                    Export JSON
-                </a>
+                    <a href="{% url 'export_json' item.id %}">
+                        Export JSON
+                    </a>
 
                 {% else %}
-                Not available
+                    Not available
                 {% endif %}
             </td>
         </tr>
@@ -110,7 +152,5 @@
 
     </table>
 
-
 </body>
-
 </html>
